@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hostel Complaint Prototype — Version 2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root{
+    --bg:#f4f5fb; --card:#ffffff; --ink:#1c1e2b; --sub:#6b7080;
+    --accent:#4b3fd6; --accent-soft:#ece9ff; --line:#e4e5ef; --good:#2e9e6b;
+    box-sizing:border-box;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#15161f; --card:#1f2130; --ink:#eef0fb; --sub:#9a9db3;
+      --accent:#8b7dff; --accent-soft:#2a2650; --line:#2c2e40; --good:#4fce97;
+    }
+  }
+  *{box-sizing:border-box;}
+  html{scroll-padding-top:env(safe-area-inset-top,0px);}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .phone{
+    width:100%; max-width:420px; min-height:100%;
+    display:flex; flex-direction:column;
+    padding:20px 18px 16px;
+  }
+  .tag{
+    font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--accent); font-weight:700; margin-bottom:6px;
+  }
+  .card{
+    background:var(--card); border-radius:18px; padding:22px 20px;
+    flex:1; display:flex; flex-direction:column;
+    box-shadow:0 1px 2px rgba(0,0,0,.04);
+  }
+  h1{font-size:20px; margin:0 0 8px;}
+  p.sub{color:var(--sub); font-size:14px; line-height:1.5; margin:0 0 18px;}
+  .qr{
+    width:150px; height:150px; margin:14px auto 18px; border-radius:16px;
+    background:
+      repeating-linear-gradient(45deg, var(--ink) 0 8px, transparent 8px 16px);
+    opacity:.85; position:relative;
+  }
+  .qr::after{
+    content:"⌗"; position:absolute; inset:0; display:flex;
+    align-items:center; justify-content:center; font-size:52px; color:var(--card);
+  }
+  .field-list{display:flex; flex-direction:column; gap:10px; margin-bottom:18px;}
+  .opt{
+    border:1.5px solid var(--line); border-radius:12px; padding:14px 16px;
+    font-size:15px; cursor:pointer; background:var(--card); color:var(--ink);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .opt:active, .opt.sel{border-color:var(--accent); background:var(--accent-soft);}
+  .opt small{color:var(--sub); font-weight:400; font-size:12px;}
+  .banner{
+    background:var(--accent-soft); border-radius:12px; padding:14px 16px;
+    font-size:14px; color:var(--ink); margin-bottom:16px; line-height:1.5;
+  }
+  .status-row{
+    display:flex; align-items:center; gap:10px; padding:12px 0;
+    border-bottom:1px solid var(--line); font-size:14px;
+  }
+  .status-row:last-child{border-bottom:none;}
+  .dot{width:10px; height:10px; border-radius:50%; background:var(--line); flex-shrink:0;}
+  .dot.done{background:var(--good);}
+  .dot.now{background:var(--accent);}
+  .spacer{flex:1;}
+  button.primary{
+    background:var(--accent); color:#fff; border:none; border-radius:12px;
+    padding:15px; font-size:15px; font-weight:600; cursor:pointer; width:100%;
+  }
+  button.ghost{
+    background:transparent; color:var(--accent); border:none;
+    padding:10px; font-size:14px; font-weight:600; cursor:pointer; width:100%;
+    margin-top:8px;
+  }
+  .dots{display:flex; gap:6px; justify-content:center; margin:14px 0 4px;}
+  .dots span{width:6px; height:6px; border-radius:50%; background:var(--line);}
+  .dots span.on{background:var(--accent);}
+  .ticket-id{font-size:13px; color:var(--sub); margin-bottom:2px;}
+  .big-check{
+    width:64px; height:64px; border-radius:50%; background:var(--accent-soft);
+    display:flex; align-items:center; justify-content:center; margin:6px auto 16px;
+    font-size:30px; color:var(--good);
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="tag" id="screenTag">Screen 1 of 6</div>
+  <div class="card" id="app"></div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<script>
+const screens = [
+  // 1. QR Scan
+  () => `
+    <h1>Report a hostel issue</h1>
+    <p class="sub">Scan the QR code near your room's switchboard to get started.</p>
+    <div class="banner">This is a quick way to report a problem in your room. It works alongside the university's complaint system and does not replace it.</div>
+    <div class="qr"></div>
+    <div class="spacer"></div>
+    <button class="primary" onclick="go(1)">I've scanned the code</button>
+  `,
+  // 2. First-time setup
+  () => `
+    <h1>Welcome to RMS</h1>
+    <p class="sub">This is your hostel's Request Management System. You can report maintenance issues here and track them until they're fixed — no need to visit the warden's office.</p>
+    <div class="banner">Takes under a minute. You can always come back to check status.</div>
+    <div class="spacer"></div>
+    <button class="primary" onclick="go(2)">Set up my access</button>
+  `,
+  // 3. Issue category
+  () => `
+    <h1>What's the issue?</h1>
+    <p class="sub">Select the category that best matches your problem.</p>
+    <div class="field-list">
+      ${["Electrical (fan, lights, wiring)","Plumbing / Water","AC / Cooler","Furniture / Fixtures","Other"].map((t,i)=>`<div class="opt" onclick="selectCat(${i}, this)">${t}<span>›</span></div>`).join("")}
+    </div>
+    <div class="spacer"></div>
+    <button class="primary" id="catNext" onclick="go(3)" disabled style="opacity:.4">Continue</button>
+  `,
+  // 4. Repeat issue prompt
+  () => `
+    <h1>Is this happening again?</h1>
+    <p class="sub">We found a similar request from your room in the last 30 days. Choosing yes links this complaint to the earlier one. It does not reopen the old one.</p>
+    <div class="opt" onclick="selectRepeat(this,'yes')">Yes, same issue as before <small>Link to my earlier complaint</small></div>
+    <div class="opt" onclick="selectRepeat(this,'no')" style="margin-top:10px;">No, this is a new issue</div>
+    <div class="spacer"></div>
+    <button class="primary" onclick="go(4)">Submit request</button>
+  `,
+  // 5. Confirmation
+  () => `
+    <div class="big-check">✓</div>
+    <h1 style="text-align:center;">Request submitted</h1>
+    <p class="sub" style="text-align:center;">A technician will be assigned shortly. You can track progress anytime.</p>
+    <div class="ticket-id" style="text-align:center;">Complaint #RMS-4821</div>
+    <div class="spacer"></div>
+    <button class="primary" onclick="go(5)">View status</button>
+  `,
+  // 6. Status tracking
+  () => `
+    <h1>Complaint #RMS-4821</h1>
+    <p class="sub">Electrical · Fan not working</p>
+    <div class="status-row"><div class="dot done"></div> Request received</div>
+    <div class="status-row"><div class="dot done"></div> Assigned to technician</div>
+    <div class="status-row"><div class="dot now"></div> Technician on the way</div>
+    <div class="status-row"><div class="dot"></div> Resolved</div>
+    <div class="spacer"></div>
+    <button class="ghost" onclick="go(0)">Restart demo</button>
+  `,
+];
+
+let current = 0;
+function render(){
+  document.getElementById("app").innerHTML = screens[current]() + (current>0 ? '<button class="ghost" onclick="go('+(current-1)+')">&larr; Back</button>' : "");
+  document.getElementById("screenTag").textContent = `Screen ${current+1} of ${screens.length}`;
+  document.getElementById("dots").innerHTML = screens.map((_,i)=>`<span class="${i===current?'on':''}"></span>`).join("");
+}
+function go(i){ current = i; render(); }
+function selectCat(i, el){
+  document.querySelectorAll("#app .opt").forEach(o=>o.classList.remove("sel"));
+  el.classList.add("sel");
+  const btn = document.getElementById("catNext");
+  btn.disabled = false; btn.style.opacity = 1;
+}
+function selectRepeat(el, val){
+  document.querySelectorAll("#app .opt").forEach(o=>o.classList.remove("sel"));
+  el.classList.add("sel");
+}
+render();
+</script>
+</body>
+</html>
